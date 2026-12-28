@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -16,8 +16,13 @@ jobs:
           persist-credentials: false
       - name: Install GTK and test tools
         run: |
+          curl -fsSL --retry 3 https://apt.llvm.org/llvm-snapshot.gpg.key -o llvm.asc
+          echo '8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d  llvm.asc' | sha256sum -c -
+          sudo install -m 644 llvm.asc /etc/apt/keyrings/llvm.asc
+          echo 'deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main' | sudo tee /etc/apt/sources.list.d/llvm.list
+          echo 'BLOOD_CC=/usr/bin/clang-18' >> "$GITHUB_ENV"
           sudo apt-get update
-          sudo apt-get install -y clang libwebkit2gtk-4.1-0 libgtk-3-0t64 xvfb xauth xdotool dbus-x11
+          sudo apt-get install -y clang-18 libwebkit2gtk-4.1-0 libgtk-3-0 xvfb xauth xdotool dbus-x11
       - name: Verify Blood 0.0.25
         run: |
           mkdir -p "$RUNNER_TEMP/blood"
