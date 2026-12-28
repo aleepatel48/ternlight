@@ -1,0 +1,42 @@
+name: Linux browser check
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install GTK and test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libwebkit2gtk-4.1-0 libgtk-3-0t64 xvfb xauth xdotool dbus-x11
+      - name: Verify Blood 0.0.25
+        run: |
+          mkdir -p "$RUNNER_TEMP/blood"
+          cd "$RUNNER_TEMP/blood"
+          curl -fLsS --retry 3 -o compiler.tgz https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz
+          echo '0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  compiler.tgz' | sha256sum -c -
+          tar -xzf compiler.tgz
+          chmod +x blood
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Build and run unit tests
+        run: |
+          rustc --version
+          blood --version
+          sh build.sh
+          stat -c '%s bytes' build/ternlight
+      - name: Exercise the production sandbox with local pages
+        run: dbus-run-session -- xvfb-run -a python3 smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ternlight-linux-x86_64
+          path: build/ternlight
+          if-no-files-found: error
