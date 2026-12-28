@@ -8,23 +8,25 @@ Open a few blank tabs. Each starts as a native GTK label. Only the first navigat
 
 ## Run it
 
-The [Linux check](https://github.com/aleepatel48/ternlight/actions/workflows/linux.yml) uploads an executable only after the browser smoke test succeeds. For an Ubuntu 24.04 x86-64 desktop with current system updates, install the runtime libraries, extract the artifact and run in the extracted directory.
+[Download the tested Linux x86-64 build](https://github.com/aleepatel48/ternlight/actions/runs/52326442181/artifacts/18063266847) · [View the passing run](https://github.com/aleepatel48/ternlight/actions/runs/52326442181)
+
+GitHub Actions downloads require sign-in and expire. Rebuild from source if the artifact is unavailable. The [Linux check](https://github.com/aleepatel48/ternlight/actions/workflows/linux.yml) uploads an executable only after the browser smoke test succeeds. For an Ubuntu 22.04 x86-64 desktop with current system updates, install the runtime libraries, extract the artifact and run in the extracted directory.
 
 ```sh
-sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0t64
+sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0
 chmod +x ternlight
 ./ternlight
 ```
 
 ### Build from source
 
-Install a recent stable [Rust compiler](https://rustup.rs/) and [Blood](https://blood-lang.org/) 0.0.25. The workflow includes the exact Linux toolchain URL and verified SHA-256. Development used Rust 1.101.0, Clang 19 and Debian 13. The build invokes rustc directly and uses no Cargo dependencies.
+Use Clang 18 (see the workflow for Ubuntu 22.04 installation). Install a recent stable [Rust compiler](https://rustup.rs/) and [Blood](https://blood-lang.org/) 0.0.25. The workflow includes the exact Linux toolchain URL and verified SHA-256. Development used Rust 1.101.0, Clang 19 and Debian 13. The build invokes rustc directly and uses no Cargo dependencies.
 
 ```sh
-sudo apt install git clang libwebkit2gtk-4.1-0 libgtk-3-0t64
+sudo apt install git libwebkit2gtk-4.1-0 libgtk-3-0
 git clone https://github.com/aleepatel48/ternlight.git
 cd ternlight
-sh build.sh
+BLOOD_CC=clang-18 sh build.sh
 ./build/ternlight https://example.org
 ```
 
@@ -61,7 +63,7 @@ The initial Debian x86-64 release build was 338,480 bytes, excluding GTK, WebKit
 
 These measurements exclude dynamic loader startup and do not establish time to visible paint, total memory consumption or website performance. No competing browser was benchmarked. For comparisons, use identical hardware, runtime versions, profiles, cache state and workloads. Include all child processes when reporting memory.
 
-The development container lacks /sys/block, preventing WebKit's sandbox from launching a page there. A separate local-only test variant rendered both fixtures without that sandbox. That variant is excluded from this repository. Check the Linux workflow for results with the actual release build.
+The development container lacks /sys/block, preventing WebKit's sandbox from launching a page there. A separate local-only test variant rendered both fixtures without that sandbox. That variant is excluded from this repository. The published release build passed the sandboxed smoke test on Ubuntu 22.04 using Xvfb. Its executable measured 338,816 bytes. The Ubuntu 24.04 hosted runner denied bubblewrap permission to set up its UID map. Desktop compatibility on that release remains unverified. Only local fixtures were used for rendering tests.
 
 ## Design and review
 
